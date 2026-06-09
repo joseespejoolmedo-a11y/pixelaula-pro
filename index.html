@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no" />
+  <meta name="theme-color" content="#1663f2" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="PixelAula" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+
+  <title>PixelAula Pro</title>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+  <link rel="stylesheet" href="style.css" />
+
+  <script defer src="https://cdn.jsdelivr.net/npm/@mediapipe/face_detection/face_detection.js"></script>
+  <script defer src="app.js"></script>
+</head>
+
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <img src="icon-192.png" alt="" />
+      <div>
+        <h1>PixelAula Pro</h1>
+        <p>Anonimización visual de caras en vídeos escolares desde iPad</p>
+      </div>
+    </div>
+    <button id="installHelpBtn" class="ghost">Instalar en iPad</button>
+  </header>
+
+  <main class="shell">
+    <aside class="tools">
+      <section class="card">
+        <div class="step">1</div>
+        <h2>Cargar vídeo</h2>
+        <label class="filePicker">
+          <input id="videoInput" type="file" accept="video/*" />
+          <span>Seleccionar vídeo</span>
+          <small>Desde Fotos, Archivos o iCloud Drive</small>
+        </label>
+
+        <div class="videoInfo" id="videoInfo">Sin vídeo cargado</div>
+      </section>
+
+      <section class="card">
+        <div class="step">2</div>
+        <h2>Detección y revisión</h2>
+        <div class="buttonGrid">
+          <button id="scanBtn" disabled>Analizar fotograma</button>
+          <button id="playBtn" disabled>▶ Reproducir</button>
+          <button id="pauseBtn" disabled>⏸ Pausar</button>
+          <button id="prevFrameBtn" disabled>◀ Fotograma</button>
+          <button id="nextFrameBtn" disabled>Fotograma ▶</button>
+          <button id="reviewBtn" disabled>Revisar actual</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="step">3</div>
+        <h2>Protección</h2>
+
+        <label class="field">
+          <span>Modo de ocultación</span>
+          <select id="effect">
+            <option value="pixel">Pixelado fuerte recomendado</option>
+            <option value="blur">Difuminado fuerte</option>
+            <option value="solid">Óvalo negro opaco</option>
+          </select>
+        </label>
+
+        <label class="field">
+          <span>Intensidad <b id="strengthLabel">Muy fuerte</b></span>
+          <input id="strength" type="range" min="8" max="42" value="28" />
+        </label>
+
+        <label class="field">
+          <span>Margen de seguridad <b id="paddingLabel">Alto</b></span>
+          <input id="padding" type="range" min="10" max="55" value="34" />
+        </label>
+
+        <label class="toggle">
+          <input id="showBoxes" type="checkbox" checked />
+          <span>Mostrar recuadros mientras reviso</span>
+        </label>
+
+        <label class="toggle">
+          <input id="hideBoxesOnExport" type="checkbox" checked />
+          <span>Ocultar recuadros al exportar</span>
+        </label>
+
+        <label class="toggle">
+          <input id="keepAudio" type="checkbox" checked />
+          <span>Intentar conservar sonido</span>
+        </label>
+      </section>
+
+      <section class="card">
+        <div class="step">4</div>
+        <h2>Máscara manual</h2>
+        <p class="hint">Toca “Añadir máscara” y dibuja con dedo o Apple Pencil sobre cualquier cara que se escape.</p>
+        <div class="buttonGrid">
+          <button id="manualBtn" disabled>＋ Añadir máscara</button>
+          <button id="undoMaskBtn" disabled>↶ Deshacer</button>
+          <button id="clearMasksBtn" disabled>Limpiar manuales</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="step">5</div>
+        <h2>Exportar</h2>
+        <button id="exportBtn" class="primaryWide" disabled>Exportar vídeo anonimizado</button>
+        <progress id="exportProgress" value="0" max="100" hidden></progress>
+        <a id="downloadLink" class="download" hidden>Descargar resultado</a>
+        <p id="status" class="status">Carga un vídeo para empezar.</p>
+      </section>
+    </aside>
+
+    <section class="workspace">
+      <div class="viewer" id="viewer">
+        <video id="video" playsinline webkit-playsinline hidden></video>
+        <canvas id="canvas"></canvas>
+        <div id="manualOverlay" class="manualOverlay" hidden>Dibuja la máscara sobre la cara</div>
+      </div>
+
+      <div class="transport">
+        <input id="seek" type="range" min="0" max="1000" value="0" disabled />
+        <div class="timebar">
+          <span id="currentTime">00:00</span>
+          <span id="durationTime">00:00</span>
+        </div>
+      </div>
+
+      <div class="audit">
+        <div><strong id="facesCount">0</strong><span>caras detectadas ahora</span></div>
+        <div><strong id="manualCount">0</strong><span>máscaras manuales</span></div>
+        <div><strong id="qualityState">Pendiente</strong><span>estado de revisión</span></div>
+      </div>
+
+      <div class="notice">
+        <strong>Regla de seguridad para menores:</strong> mira el vídeo completo antes de compartirlo. Si una cara aparece de perfil, muy pequeña o movida, añade una máscara manual.
+      </div>
+    </section>
+  </main>
+
+  <dialog id="installDialog">
+    <h2>Instalar en iPad</h2>
+    <p>En Safari, toca el botón de compartir y elige <strong>“Añadir a pantalla de inicio”</strong>. Así PixelAula se abrirá como una app.</p>
+    <button id="closeInstallBtn">Entendido</button>
+  </dialog>
+</body>
+</html>
